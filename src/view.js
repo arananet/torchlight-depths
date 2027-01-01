@@ -1,7 +1,7 @@
 // Draws the game: light, dungeon, actors, particles and the dithered miniature finish.
 import * as THREE from 'three';
 import { SIZE, WALL, FLOOR } from './level.js';
-import { COMBO, WARDEN, SKELETON, slamPose } from './sim.js';
+import { COMBO, HERO, WARDEN, SKELETON, slamPose } from './sim.js';
 import { clamp, turn } from './math.js';
 import { YAW, PITCH, HIGH, toScreen } from './camera.js';
 import * as art from './art.js';
@@ -65,6 +65,8 @@ export class View {
     this.torch.shadow.bias = -0.006;
     this.torch.shadow.normalBias = 0.03;
     this.torch.shadow.radius = 2;
+    // The hero stands between the torch and the floor: full shadow would read as a hole.
+    this.torch.shadow.intensity = 0.62;
     this.scene.add(this.torch);
     this.lamps = Array.from({ length: LAMPS }, () => {
       const l = new THREE.PointLight('#ff9a45', 0, 8, 1.6);
@@ -120,7 +122,7 @@ export class View {
     this.keyGeo = art.keyMesh();
     this.potionGeo = art.potionMesh();
     this.lit = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#3a2416' });
-    this.hero = art.makeHero(this.skin('#ffc48a', 0.95));
+    this.hero = art.makeHero(this.skin('#ffd0a8', 0.6));
     this.scene.add(this.hero.root, this.hero.cloak);
     this.arc = this.makeArc();
     this.scene.add(this.arc);
@@ -547,8 +549,8 @@ export class View {
     const h = this.g.hero,
       dx = x - h.x,
       dz = z - h.z,
-      along = (dx + dz) * 0.7071,
-      side = Math.abs(dx - dz) * 0.7071;
+      along = dx * Math.sin(YAW) + dz * Math.cos(YAW),
+      side = Math.abs(dx * Math.cos(YAW) - dz * Math.sin(YAW));
     return along > 0.15 && along < 4.3 + wide && side < 1.5 + wide ? 1 : 0;
   }
   stepWalls(dt) {
@@ -782,7 +784,7 @@ export class View {
       m.legR.rotation.x = -0.42;
     }
     if (h.state === 'roll') {
-      const q = clamp(t / 0.36, 0, 1);
+      const q = clamp(t / HERO.roll, 0, 1);
       B.position.y = 0.32 + Math.sin(q * Math.PI) * 0.12;
       B.rotation.x = q * Math.PI * 2;
       B.position.z = 0;
@@ -797,7 +799,7 @@ export class View {
       B.position.y -= 0.3;
     }
     if (h.state === 'hurt') {
-      B.rotation.x = -0.35 * (1 - t / 0.26);
+      B.rotation.x = -0.35 * (1 - t / HERO.flinch);
       tx = -1.2;
       sx = -0.9;
     }

@@ -31,7 +31,8 @@ export const slamPose = f => {
 };
 export const SKELETON = { rise: 0.8, stagger: 0.32, windup: 0.66, recover: 0.7 };
 // The death card: when a press may skip it, and when it leaves alone.
-export const CARD = { skip: 0.7, leave: 5.5 };
+export const HERO = { roll: 0.36, flinch: 0.26 };
+export const CARD = { skip: 0.7, rest: 0.6, leave: 5.5 };
 
 export class Game {
   constructor(seed = 1, options = {}) {
@@ -42,6 +43,7 @@ export class Game {
     this.input = { x: 0, z: 0 };
     this.control = 'attract';
     this.idle = 0;
+    this.rest = 9;
     this.pilot = new Pilot(this);
     this.totals = { deaths: 0, descents: 0, upgrades: 0, chests: 0, potions: 0, dodges: 0, keys: 0, fight: 0, time: 0 };
     this.reset();
@@ -221,10 +223,17 @@ export class Game {
   // --- player input ----------------------------------------------------
   // Keys, touch and gamepad arrive here. The first input only hands over control.
   press(name) {
+    if (this.hammering()) return;
     if (this.takeover()) return;
     if (name === 'attack') this.input.attack = true;
     if (name === 'dodge') this.input.dodge = true;
     if (name === 'drink') this.input.drink = true;
+  }
+  // Someone still fighting when the hero falls must not skip the card by accident: a press counts after a short rest.
+  hammering() {
+    const busy = this.mode === 'dead' && this.rest < CARD.rest;
+    this.rest = 0;
+    return busy;
   }
   takeover() {
     this.idle = 0;
@@ -253,6 +262,7 @@ export class Game {
       }
       return;
     }
+    if (this.hammering()) return;
     this.takeover();
     this.idle = 0;
     this.input.x = x;
@@ -261,6 +271,7 @@ export class Game {
 
   step(dt = STEP) {
     this.totals.time += dt;
+    this.rest += dt;
     if (this.line && (this.line.t -= dt) <= 0) this.line = null;
     if (this.control === 'player') {
       this.idle = this.input.x || this.input.z ? 0 : this.idle + dt;
@@ -345,7 +356,7 @@ export class Game {
         this.emit('potion', { x: h.x, z: h.z });
       }
     }
-    if (h.state === 'hurt' && h.t > 0.26) h.state = 'move';
+    if (h.state === 'hurt' && h.t > HERO.flinch) h.state = 'move';
     if (h.state === 'attack') {
       const c = COMBO[h.combo];
       speed = 0.7;
@@ -360,7 +371,7 @@ export class Game {
     if (h.state === 'roll') {
       const k = 8.6 * (1 - h.t / 0.46);
       this.move(h, h.roll[0] * k * dt, h.roll[1] * k * dt);
-      if (h.t > 0.36) {
+      if (h.t > HERO.roll) {
         h.state = 'move';
         h.t = 0;
       }

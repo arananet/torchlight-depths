@@ -28,3 +28,10 @@ Open: nobody has listened to the sound in this environment. Frame rate was measu
 - Touch: a thumb can slide between arrows. Keyboard focus works on the pad. Counters have labels.
 - One `src/math.js`, shared death card times, formatted source. Playwright is pinned in package.json by the owner side, outside the builder.
 - Journey seed is now 30: 12 of 12 simulated journeys reach DEPTH 2, in 97 s at most.
+
+## Correction after the third panel
+- The page carries the full three.js MIT licence and version.
+- Phone HUD: the second row starts below the hearts, however many there are.
+- Hero: softer torch shadow on the floor, cooler rim so the cloak stays red, smaller pixel growth on slow machines.
+- Death: announced to screen readers. A player still pressing attack does not skip the card; a click on it always does.
+- Invitation to play is brighter, on a dark backing. Roll and flinch lengths are shared with the view. `act('depth')` rejects bad values.

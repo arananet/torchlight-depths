@@ -224,6 +224,13 @@ function hud(dt) {
     put('cardslain', 'MONSTERS SLAIN ' + game.slain);
   }
   document.body.dataset.mode = game.control;
+  put('news', game.mode === 'dead' ? `You died. Depth reached ${game.depth}. Monsters slain ${game.slain}.` : '');
+  // On a narrow screen the second row starts below the hearts, however many there are.
+  const top = touch.matches && innerWidth <= 600 ? $('left').offsetTop + $('left').offsetHeight + 12 + 'px' : '';
+  if ($('right').style.top !== top) {
+    $('right').style.top = top;
+    $('sound').style.top = top && `calc(${top} + 2.4em)`;
+  }
 }
 
 // The keys are named for six visible seconds after every takeover and at every new run.
@@ -268,7 +275,7 @@ function loop(now) {
   // A slow machine gets larger pixels before it gets a slow game.
   if (frames > 40) {
     slow += (dt - slow) * 0.03;
-    if (slow > 1 / 38 && view.scale < 3 && frames % 120 === 0) {
+    if (slow > 1 / 38 && view.scale < 2.5 && frames % 120 === 0) {
       view.scale += 0.5;
       view.resize();
     }
@@ -305,6 +312,7 @@ window.__game = {
         game.reset();
         return game.state();
       case 'depth':
+        if (!Number.isInteger(a.depth) || a.depth < 1) throw new Error('depth must be a whole number from 1');
         game.enter(a.depth);
         return game.state();
       case 'gold':
