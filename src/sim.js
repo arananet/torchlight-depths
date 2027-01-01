@@ -1,5 +1,5 @@
 // Rules of the game. No rendering here, so tests can play minutes in seconds.
-import { Level, SIZE, rng } from './level.js';
+import { Level, SIZE, rng, swing } from './level.js';
 import { Pilot } from './pilot.js';
 export const STEP = 1 / 60;
 const TAU = Math.PI * 2, clamp = (v, a, b) => v < a ? a : v > b ? b : v, len = Math.hypot;
@@ -9,6 +9,10 @@ export const KINDS = {
   rat: { r: .26, hp: 2, speed: 4.3, mass: .5, gold: 1 }, skeleton: { r: .33, hp: 4, speed: 1.9, mass: 1, gold: 2 },
   slime: { r: .42, hp: 3, speed: 0, mass: 1.1, gold: 2 }, slimelet: { r: .27, hp: 1, speed: 0, mass: .5, gold: 1 },
   boss: { r: .72, hp: 30, speed: 1.7, mass: 8, gold: 25 } };
+
+// Shared with the view, so a warning never lasts longer than the blow it announces.
+export const WARDEN = { radius: 1.75, rage: f => f.hp < f.max / 2 ? .8 : 1 };
+export const SKELETON = { rise: .8, stagger: .32, windup: .66, recover: .7 };
 
 export class Game {
   constructor(seed = 1, options = {}) { this.seed = seed >>> 0; this.runs = 0; this.events = []; this.options = options; this.input = { x: 0, z: 0 }; this.control = 'attract'; this.idle = 0; this.pilot = new Pilot(this); this.totals = { deaths: 0, descents: 0, upgrades: 0, chests: 0, potions: 0, dodges: 0, keys: 0, fight: 0, time: 0 }; this.reset(); }
@@ -60,12 +64,13 @@ export class Game {
     if (name === 'attack') this.input.attack = true; if (name === 'dodge') this.input.dodge = true; if (name === 'drink') this.input.drink = true;
   }
   takeover() { this.idle = 0; let used = false; if (this.mode === 'dead' && this.card > .7) { this.reset(); used = true; } if (this.control === 'player') return used; this.control = 'player'; this.input = { x: 0, z: 0 }; this.emit('control', { mode: 'player' }); return true; }
+  release() { this.control = 'attract'; this.input = { x: 0, z: 0 }; this.pilot.goal = null; this.emit('control', { mode: 'attract' }); }
   steer(x, z) { if (!x && !z) { if (this.control === 'player') { this.input.x = 0; this.input.z = 0; } return; } this.takeover(); this.idle = 0; this.input.x = x; this.input.z = z; }
 
   step(dt = STEP) {
     this.totals.time += dt;
     if (this.line && (this.line.t -= dt) <= 0) this.line = null;
-    if (this.control === 'player' && (this.idle += dt) > 4) { this.control = 'attract'; this.pilot.goal = null; this.emit('control', { mode: 'attract' }); }
+    if (this.control === 'player') { this.idle = this.input.x || this.input.z ? 0 : this.idle + dt; if (this.idle > 4) this.release(); }
     if (this.mode === 'dead') { this.card += dt; if (this.card > 5.5) this.reset(); return; }
     if (this.mode === 'stairs') { this.fade += dt; if (this.fade > .9) { this.totals.descents++; this.mode = 'play'; this.hero.hp = Math.min(this.hero.max, this.hero.hp + 1); this.enter(this.depth + 1); } return; }
     this.arrival = Math.max(0, this.arrival - dt);
@@ -173,6 +178,7 @@ export class Game {
       const dx = h.x - f.x, dz = h.z - f.z, d = len(dx, dz), ox = f.x, oz = f.z, k = KINDS[f.type];
       if (!f.awake) { if (room >= 0 && room === f.room && d < 9 || d < 5.5 && this.clear(f.x, f.z, h.x, h.z, 0)) { f.awake = true; this.emit('notice', { x: f.x, z: f.z, kind: f.type }); } }
       if (d < 4.5) close++;
+      if (f.awake) this.shrink(f, d, dt);
       if (d < 7) { this.quiet = 0; this.lull = 0; }
       if (!f.awake) this.wander(f, dt); else if (f.type === 'rat') this.rat(f, dt, d); else if (f.type === 'skeleton') this.skeleton(f, dt, d); else if (f.type === 'boss') this.warden(f, dt, d); else this.slime(f, dt, d);
       if (f.kx || f.kz) { this.move(f, f.kx * dt, f.kz * dt); f.kx *= .87; f.kz *= .87; if (len(f.kx, f.kz) < .08) f.kx = f.kz = 0; }
@@ -187,6 +193,13 @@ export class Game {
       this.part(a, h, KINDS[a.type].mass, 1.6); this.collide(a);
     }
     this.collide(h); if (close) this.totals.fight += dt; this.close = close;
+  }
+  // Fire close to the face: rats and slimes give way for a moment, then find their courage.
+  shrink(f, d, dt) {
+    const h = this.hero, slime = f.type.startsWith('slime'); if (!slime && f.type !== 'rat') return;
+    f.brave = (f.brave || 0) - dt; if (f.brave > 0 || d > 1.3 + h.torch * .3 + f.r || f.state === 'dart' || f.state === 'crouch' || f.state === 'hop' || !this.clear(h.x, h.z, f.x, f.z, 0)) return;
+    f.brave = this.rand.range(2.4, 4); f.fear = Math.max(f.fear, .5); f.t = 0;
+    if (slime) { f.ax = (f.x - h.x) / (d || 1); f.az = (f.z - h.z) / (d || 1); f.state = 'hop'; this.emit('hop', { x: f.x, z: f.z }); } else { f.state = 'flee'; this.emit('squeak', { x: f.x, z: f.z }); }
   }
   part(a, b, ma, mb) { const dx = b.x - a.x, dz = b.z - a.z, d = len(dx, dz), o = a.r + b.r - d; if (o <= 0) return; const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, t = ma + mb; a.x -= nx * o * mb / t; a.z -= nz * o * mb / t; b.x += nx * o * ma / t; b.z += nz * o * ma / t; }
   face(f, x, z, rate, dt) { f.dir += turn(f.dir, Math.atan2(x, z)) * Math.min(1, rate * dt); }
@@ -203,9 +216,9 @@ export class Game {
   }
   skeleton(f, dt, d) {
     const h = this.hero, [tx, tz] = this.toward(f);
-    if (f.state === 'rise') { if (f.t > .8) { f.state = 'chase'; f.t = 0; } return; }
-    if (f.state === 'stagger') { if (f.t > .32) { f.state = 'chase'; f.t = 0; f.block = this.rand() < .5 ? 1 : 0; } return; }
-    if (f.state === 'windup') { f.block = 0; if (f.t < .38) this.face(f, tx, tz, 5, dt); if (f.t > .66) { f.state = 'swing'; f.t = 0; f.done = false; this.emit('bone', { x: f.x, z: f.z }); } return; }
+    if (f.state === 'rise') { if (f.t > SKELETON.rise) { f.state = 'chase'; f.t = 0; } return; }
+    if (f.state === 'stagger') { if (f.t > SKELETON.stagger) { f.state = 'chase'; f.t = 0; f.block = this.rand() < .5 ? 1 : 0; } return; }
+    if (f.state === 'windup') { f.block = 0; if (f.t < .38) this.face(f, tx, tz, 5, dt); if (f.t > SKELETON.windup) { f.state = 'swing'; f.t = 0; f.done = false; this.emit('bone', { x: f.x, z: f.z }); } return; }
     if (f.state === 'swing') { this.move(f, Math.sin(f.dir) * 2.6 * dt, Math.cos(f.dir) * 2.6 * dt); if (!f.done && f.t > .05 && d < 1.5 && Math.abs(turn(f.dir, Math.atan2(h.x - f.x, h.z - f.z))) < .95) { f.done = true; this.hurt(1, f.x, f.z, 'skeleton'); } if (f.t > .2) { f.state = 'recover'; f.t = 0; } return; }
     if (f.state === 'recover') { if (f.t > .7) { f.state = 'chase'; f.t = 0; f.cool = this.rand.range(.3, 1); f.block = this.rand() < .6 ? 1 : 0; } return; }
     f.state = 'chase'; this.face(f, tx, tz, f.block > 0 ? 3.6 : 7, dt); if (f.block > 0) { f.block -= dt * .28; }
@@ -220,8 +233,8 @@ export class Game {
     if (f.t > T) { f.state = 'rest'; f.t = 0; f.y = 0; this.emit('splat', { x: f.x, z: f.z }); }
   }
   warden(f, dt, d) {
-    const h = this.hero, [tx, tz] = this.toward(f), rage = f.hp < f.max / 2 ? .8 : 1;
-    if (f.state === 'slam') { if (f.t > 1.0 * rage) { this.emit('slam', { x: f.ax, z: f.az }); this.freeze = .05; if (len(h.x - f.ax, h.z - f.az) < 1.75) this.hurt(2, f.x, f.z, 'boss'); for (const q of this.foes) if (q !== f && len(q.x - f.ax, q.z - f.az) < 1.6) this.hit(q, 2, 0, 1, 3, true, false); f.state = 'recover'; f.t = 0; } return; }
+    const h = this.hero, [tx, tz] = this.toward(f), rage = WARDEN.rage(f);
+    if (f.state === 'slam') { if (f.t > 1.0 * rage) { this.emit('slam', { x: f.ax, z: f.az }); this.freeze = .05; if (len(h.x - f.ax, h.z - f.az) < WARDEN.radius) this.hurt(2, f.x, f.z, 'boss'); for (const q of this.foes) if (q !== f && len(q.x - f.ax, q.z - f.az) < 1.6) this.hit(q, 2, 0, 1, 3, true, false); f.state = 'recover'; f.t = 0; } return; }
     if (f.state === 'aim') { if (f.t < .5) { this.face(f, tx, tz, 9, dt); f.ax = Math.sin(f.dir); f.az = Math.cos(f.dir); } if (f.t > .8 * rage) { f.state = 'charge'; f.t = 0; this.emit('roar', { x: f.x, z: f.z }); } return; }
     if (f.state === 'charge') { const x = f.x, z = f.z; this.move(f, f.ax * 8 * dt, f.az * 8 * dt); if (d < f.r + h.r + .15) this.hurt(1, f.x, f.z, 'boss'); if (f.t > .75 || len(f.x - x, f.z - z) < .03) { this.emit('slam', { x: f.x, z: f.z, small: true }); f.state = 'recover'; f.t = 0; } return; }
     if (f.state === 'call') { if (f.t > .9) { for (let n = 0; n < 3; n++) { const a = n * 2.1 + f.dir, q = this.spawn('rat', f.x + Math.sin(a) * 1.3, f.z + Math.cos(a) * 1.3, f.room); q.awake = true; q.state = 'circle'; this.collide(q); } this.emit('roar', { x: f.x, z: f.z }); f.state = 'recover'; f.t = 0; } return; }
@@ -236,6 +249,7 @@ export class Game {
     for (const d of this.level.doors) {
       const near = len(d.x - h.x, d.z - h.z) < 1.7;
       if (near && d.locked && h.key) { d.locked = false; h.key = false; this.emit('unlock', { x: d.x, z: d.z }); this.say('THE DOOR UNLOCKS'); }
+      if (near && d.locked && !this.line) this.say('LOCKED: FIND THE KEY');
       if (!d.locked && (near || d.wanted) && !d.opening) { d.opening = true; this.emit('door', { x: d.x, z: d.z }); }
       if (d.opening && d.open < 1) { d.open = Math.min(1, d.open + dt * 2.8); this.fieldCell = -1; }
     }
@@ -245,7 +259,7 @@ export class Game {
     for (const t of this.level.traps) {
       t.t += dt;
       if (t.kind === 'spikes') { const p = t.t % 3.4, was = t.up; t.warn = p > 1.9 && p < 2.5; t.up = p < 2.5 ? 0 : p < 3.2 ? Math.min(1, (p - 2.5) * 12) : 1 - (p - 3.2) * 5; if (t.up > .5 && was <= .5) this.emit('spikes', { x: t.x, z: t.z }); if (t.up > .5) this.maim(t, .5, 1); }
-      else { t.angle = Math.sin(t.t * 2.3) * 1.15; const s = Math.sin(t.angle) * 1.6; t.bx = t.x + (t.alongX ? 0 : s); t.bz = t.z + (t.alongX ? s : 0); if (Math.abs(t.angle) < .5) this.maim({ x: t.bx, z: t.bz, t: t.t, hitAt: t.hitAt, owner: t }, .34, 1); }
+      else { t.angle = swing(t.t); const s = Math.sin(t.angle) * 1.6; t.bx = t.x + (t.alongX ? 0 : s); t.bz = t.z + (t.alongX ? s : 0); if (Math.abs(t.angle) < .5) this.maim({ x: t.bx, z: t.bz, t: t.t, hitAt: t.hitAt, owner: t }, .34, 1); }
     }
   }
   maim(t, r, dmg) {
@@ -264,12 +278,13 @@ export class Game {
   price() { const h = this.hero; return 10 + 10 * (h.heart + h.sword + h.torch); }
   buy(kind) {
     const h = this.hero, cost = this.price(); if (h.gold < cost || !['heart', 'sword', 'torch'].includes(kind)) return false;
-    h.gold -= cost; h[kind]++; if (kind === 'heart') { h.max++; h.hp = h.max; } this.totals.upgrades++; this.emit('upgrade', { kind, x: this.level.shrine.x, z: this.level.shrine.z }); this.say({ heart: 'MORE HEART', sword: 'SHARPER SWORD', torch: 'BRIGHTER TORCH' }[kind]); return true;
+    h.gold -= cost; h[kind]++; if (kind === 'heart') { h.max++; h.hp = h.max; } this.totals.upgrades++; this.emit('upgrade', { kind, x: this.level.shrine.x, z: this.level.shrine.z }); this.say({ heart: 'MORE HEART', sword: 'SHARPER SWORD', torch: 'BRIGHTER TORCH' }[kind] + ` FOR ${cost} GOLD`); return true;
   }
   stepPlaces(dt) {
     const h = this.hero, L = this.level, room = L.roomOf[L.i(Math.floor(h.x), Math.floor(h.z))];
     if (room >= 0 && !L.rooms[room].visited) { L.rooms[room].visited = true; this.emit('room', { room }); }
     for (const c of L.chests) { if (c.open) { c.t += dt; continue; } if (len(c.x - h.x, c.z - h.z) < 1.15 && h.state !== 'roll') { c.open = true; this.totals.chests++; this.emit('chest', { x: c.x, z: c.z }); const ox = (h.x - c.x) * .5, oz = (h.z - c.z) * .5, loot = (k, v) => { this.drop(k, c.x + ox, c.z + oz, v); const p = this.drops.at(-1); this.collide(p); }; for (let n = 0; n < 6; n++) loot('coin', Math.ceil(c.gold / 6)); if (c.potion) loot('potion'); if (c.key) loot('key'); } }
+    if (!this.line && h.gold < this.price() && len(L.shrine.x - h.x, L.shrine.z - h.z) < 1.5) this.say(`SHRINE: ${this.price()} GOLD`);
     this.blessing = len(L.shrine.x - h.x, L.shrine.z - h.z) < 1.5 ? (this.blessing || 0) + dt : 0;
     if (this.blessing > .7 && h.gold >= this.price()) { this.blessing = 0; const low = Math.min(h.heart, h.sword, h.torch); this.buy(this.rand.pick(['heart', 'sword', 'torch'].filter(k => h[k] === low))); }
     const s = L.stairs; if (Math.abs(h.x - s.x) < .8 && h.z < s.z + .25 && h.z > s.z - 1.2 && h.state !== 'hurt') { this.mode = 'stairs'; this.fade = 0; this.emit('stairs', { x: h.x, z: h.z }); }

@@ -9,6 +9,8 @@ export function rng(seed) {
   r.chance = p => r() < p;
   return r;
 }
+// Where a swinging blade is at a given time. The pilot reads it ahead.
+export const swing = t => Math.sin(t * 2.3) * 1.15;
 export const THEMES = ['OLD HALLS', 'FLOODED CELLS', 'BONE CRYPT', 'EMBER FORGE'];
 const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
@@ -76,7 +78,7 @@ export class Level {
   }
 
   // Walls with floor just behind them would hide it from the camera, so they are cut down.
-  low(x, z) { for (let b = 0; b < 3; b++) for (let a = 0; a < 3; a++) if ((a || b) && this.get(x - a, z - b) === FLOOR) return true; return false; }
+  low(x, z) { for (let b = 0; b < 4; b++) for (let a = 0; a < 4; a++) if ((a || b) && a + b < 6 && this.get(x - a, z - b) === FLOOR) return true; return false; }
 
   furnish() {
     const r = this.rand, D = this.depth;

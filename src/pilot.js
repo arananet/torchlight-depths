@@ -1,5 +1,5 @@
 // The demo player. It only produces the same input a person does: a direction and three buttons.
-import { SIZE, rng } from './level.js';
+import { SIZE, rng, swing } from './level.js';
 const len = Math.hypot, turn = (a, b) => { let d = (b - a) % 6.283185; if (d > Math.PI) d -= 6.283185; if (d < -Math.PI) d += 6.283185; return d; };
 export class Pilot {
   constructor(game) { this.g = game; this.rand = rng(game.seed ^ 0x51ed); this.newLevel(); }
@@ -26,7 +26,7 @@ export class Pilot {
     for (let i = Math.min(6, p.length - 1); i > 0; i--) if (g.clear(h.x, h.z, p[i][0], p[i][1], .36) && safe(...p[i])) { to = p[i]; break; }
     const dx = to[0] - h.x, dz = to[1] - h.z, d = len(dx, dz) || 1;
     // Waits for a blade to swing past, and for spikes to fall.
-    for (const t of g.level.traps) { const q = len(t.x - h.x, t.z - h.z); if (t.kind === 'blade' && q < 2.3 && q > .9 && (t.x - h.x) * dx + (t.z - h.z) * dz > 0) { const next = Math.sin((t.t + .3) * 2.3) * 1.15; if (Math.abs(next) < .95 && this.held < 2.5) { this.held += dt; return [0, 0]; } } if (t.kind === 'spikes' && q < 1.15 && q > .7 && (t.up > 0 || t.warn) && (t.x - h.x) * dx + (t.z - h.z) * dz > 0) return [0, 0]; }
+    for (const t of g.level.traps) { const q = len(t.x - h.x, t.z - h.z); if (t.kind === 'blade' && q < 2.3 && q > .9 && (t.x - h.x) * dx + (t.z - h.z) * dz > 0) { const next = swing(t.t + .3); if (Math.abs(next) < .95 && this.held < 2.5) { this.held += dt; return [0, 0]; } } if (t.kind === 'spikes' && q < 1.15 && q > .7 && (t.up > 0 || t.warn) && (t.x - h.x) * dx + (t.z - h.z) * dz > 0) return [0, 0]; }
     this.held = Math.max(0, (this.held || 0) - dt * .5);
     return [dx / d, dz / d];
   }
