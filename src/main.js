@@ -38,7 +38,7 @@ function play(t) { for (; t > 0; t--) game.step(); }
 function loop(now) {
   requestAnimationFrame(loop); const dt = Math.min(.25, (now - last) / 1000); last = now; gamepad(); bank += dt; const n = Math.min(15, Math.floor(bank / STEP)); bank -= Math.floor(bank / STEP) * STEP; play(n); for (const e of game.events) sound.play(e, game.hero); view.frame(Math.min(dt, .1)); game.events.length = 0; hud(); frames++;
   // A slow machine gets larger pixels before it gets a slow game.
-  if (frames > 40) { slow += (dt - slow) * .03; if (slow > 1 / 38 && view.scale < 3.5 && frames % 120 === 0) { view.scale += .5; view.resize(); } } if (frames === 2) setTimeout(() => { $('title').classList.add('gone'); }, 2200);
+  if (frames > 40) { slow += (dt - slow) * .03; if (slow > 1 / 38 && view.scale < 3 && frames % 120 === 0) { view.scale += .5; view.resize(); } } if (frames === 2) setTimeout(() => { $('title').classList.add('gone'); }, 2200);
 }
 window.__game = { state: () => ({ ...game.state(), frames, fps: slow ? Math.round(1 / slow) : 0, errors: [...errors] }), act(name, a = {}) {
   const h = game.hero; switch (name) { case 'step': for (let n = 0; n < (a.frames || 60); n++) { game.step(); } return game.state(); case 'move': game.steer(a.x || 0, a.z || 0); return true; case 'attack': case 'dodge': case 'drink': game.press(name); return true; case 'release': game.release(); return true; case 'seed': game.seed = a.seed >>> 0; game.runs = 0; game.reset(); return game.state(); case 'depth': game.enter(a.depth); return game.state(); case 'gold': h.gold += a.amount || 10; return h.gold; case 'hurt': h.safe = 0; return game.hurt(a.amount || 1, h.x + .5, h.z, 'check'); case 'buy': return game.buy(a.kind); } throw new Error('unknown action ' + name); } };
