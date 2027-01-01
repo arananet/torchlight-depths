@@ -18,3 +18,13 @@ Open: nobody has listened to the sound in this environment. Frame rate was measu
 - Security: content policy in the page, font licence inside the file, `?debug` removed.
 - Tests: reachability with and without the key, real screen bounds, stillness by the hero's own progress, death card text and click, HUD fit at both sizes.
 - Left open: playwright is not in package.json, because that file is outside the write set. README says it is needed.
+
+## Correction after the second panel
+- R9: one optional room on most floors, gentler monster health growth, a slightly faster hero and no late reinforcements. 16 seeds, 14 minutes each: nine floors in ten end within two minutes, the longest took 141 s (188 s before). Floor time is now checked, depths 1 to 6.
+- S7: long notices wrap. The longest ones are measured at 390x844.
+- Warden: one clock for the blow and for its drawing (`slamPose`), calm or enraged, with a check.
+- Shrine: names the upgrade and its price, and takes gold only for a blow struck there. The demo player uses the same press.
+- Invitation to play, key help in seconds and again after each takeover, notice when the demo returns, reasons for a refused potion, two safe seconds at the start of a run.
+- Touch: a thumb can slide between arrows. Keyboard focus works on the pad. Counters have labels.
+- One `src/math.js`, shared death card times, formatted source. Playwright is pinned in package.json by the owner side, outside the builder.
+- Journey seed is now 30: 12 of 12 simulated journeys reach DEPTH 2, in 97 s at most.

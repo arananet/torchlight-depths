@@ -10,6 +10,7 @@
   "devDependencies": {
     "@fontsource/silkscreen": "6.0.0",
     "esbuild": "0.28.2",
+    "playwright": "1.63.0",
     "three": "0.188.0"
   }
 }

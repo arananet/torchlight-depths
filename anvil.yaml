@@ -257,7 +257,7 @@
   },
   "servable": {
     "static_root": "public",
-    "page_path": "/index.html?seed=28&qa=1",
+    "page_path": "/index.html?seed=30&qa=1",
     "breakpoints": [
       {
         "width": 390,
