@@ -1,0 +1,14 @@
+{
+  "name": "torchlight-depths",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/rules.test.mjs 4"
+  },
+  "devDependencies": {
+    "@fontsource/silkscreen": "6.0.0",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

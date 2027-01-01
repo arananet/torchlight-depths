@@ -1,0 +1,36 @@
+// Every sound is synthesised. Nothing plays until the person clicks.
+export class Sound {
+  constructor() { this.on = false; this.last = {}; }
+  start() {
+    if (this.on) return; const A = this.a = new (window.AudioContext || window.webkitAudioContext)(); this.on = true; this.out = A.createGain(); this.out.gain.value = .55; const comp = A.createDynamicsCompressor(); this.out.connect(comp).connect(A.destination);
+    const n = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noise = n;
+    const delay = A.createDelay(); delay.delayTime.value = .19; const back = A.createGain(); back.gain.value = .3; const damp = A.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 1300; this.room = A.createGain(); this.room.gain.value = .32; this.room.connect(delay).connect(damp).connect(back).connect(delay); damp.connect(this.out);
+    for (const [f, g] of [[41.2, .1], [61.9, .055], [82.9, .028]]) { const o = A.createOscillator(), v = A.createGain(), l = A.createOscillator(), lg = A.createGain(); o.type = 'triangle'; o.frequency.value = f; v.gain.value = g; l.frequency.value = .05 + f / 2000; lg.gain.value = g * .5; l.connect(lg).connect(v.gain); o.connect(v).connect(this.out); o.start(); l.start(); }
+    const wind = A.createBufferSource(), wf = A.createBiquadFilter(), wg = A.createGain(); wind.buffer = n; wind.loop = true; wf.type = 'bandpass'; wf.frequency.value = 260; wf.Q.value = 2; wg.gain.value = .035; wind.connect(wf).connect(wg).connect(this.out); wind.start(); this.crackle();
+  }
+  crackle() { if (this.a.state === 'running') { this.hiss(.02 + Math.random() * .03, 2400 + Math.random() * 3000, .05 + Math.random() * .07, 3); if (Math.random() < .3) this.hiss(.3, 500, .03, .7); } setTimeout(() => this.crackle(), 50 + Math.random() * 170); }
+  tone(f, to, t, g, type = 'sine', at = 0) { const A = this.a, o = A.createOscillator(), v = A.createGain(), s = A.currentTime + at; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), s + t); v.gain.setValueAtTime(.0001, s); v.gain.exponentialRampToValueAtTime(g, s + .006); v.gain.exponentialRampToValueAtTime(.0001, s + t); o.connect(v); v.connect(this.out); v.connect(this.room); o.start(s); o.stop(s + t + .02); }
+  hiss(t, f, g, q = 1, to = 0, at = 0, type = 'bandpass') { const A = this.a, b = A.createBufferSource(), l = A.createBiquadFilter(), v = A.createGain(), s = A.currentTime + at; b.buffer = this.noise; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f, s); if (to) l.frequency.exponentialRampToValueAtTime(to, s + t); v.gain.setValueAtTime(g, s); v.gain.exponentialRampToValueAtTime(.0001, s + t); b.connect(l).connect(v); v.connect(this.out); v.connect(this.room); b.start(s, Math.random()); b.stop(s + t + .02); }
+  play(e, hero) {
+    if (!this.on || this.a.state !== 'running') return; const now = this.a.currentTime; if (now - (this.last[e.type] || 0) < .035) return; this.last[e.type] = now; const r = () => .92 + Math.random() * .16; if (e.x !== undefined && Math.hypot(e.x - hero.x, e.z - hero.z) > 10) return;
+    switch (e.type) {
+      case 'step': this.hiss(.06, 420 * r(), .16, 1.2); this.hiss(.03, 1900 * r(), .05, 2); break;
+      case 'swing': this.hiss(.17, e.n === 2 ? 700 : 1100 * r(), .24, 1.6, e.n === 2 ? 2100 : 2800); break;
+      case 'hit': this.tone((e.heavy ? 130 : 190) * r(), 52, .16, .5, 'triangle'); this.hiss(.09, e.kind === 'skeleton' ? 2600 : 900, .42, 1.4); if (e.kind === 'skeleton') this.tone(900 * r(), 500, .05, .12, 'square'); break;
+      case 'block': this.tone(1850 * r(), 1500, .22, .15, 'square'); this.tone(2790, 2500, .3, .09, 'triangle'); break;
+      case 'scorch': this.hiss(.35, 1400, .22, .8, 400); break;
+      case 'kill': if (e.kind === 'rat') this.tone(1500 * r(), 500, .2, .17, 'sawtooth'); else if (e.kind.startsWith('slime')) { this.hiss(.24, 600, .4, 1.4, 160); this.tone(240, 60, .2, .3); } else for (let n = 0; n < 5; n++) this.tone(700 * r() - n * 60, 260, .07, .15, 'triangle', n * .045); break;
+      case 'squeak': this.tone(1750 * r(), 2500, .09, .09, 'sawtooth'); this.tone(2300, 1500, .1, .07, 'sawtooth', .09); break;
+      case 'hop': this.tone(130 * r(), 290, .13, .14); break; case 'splat': this.hiss(.1, 380, .18, 1.2, 180); break;
+      case 'windup': this.tone(e.boss ? 70 : 210, e.boss ? 120 : 330, .38, .13, 'sawtooth'); break; case 'bone': this.hiss(.16, 800, .2, 1.2, 2100); break;
+      case 'roar': this.tone(110, 46, .75, .4, 'sawtooth'); this.hiss(.7, 340, .3, .8, 120); break; case 'slam': this.tone(95, 28, .5, .7); this.hiss(.35, 260, .5, .7, 90); break;
+      case 'hurt': this.tone(300, 90, .24, .36, 'sawtooth'); this.hiss(.12, 700, .32, 1); break; case 'dodge': this.hiss(.24, 500, .2, 1, 1300); break;
+      case 'pickup': if (e.kind === 'coin') { this.tone(1320 * r(), 1320, .07, .12, 'square'); this.tone(1980, 1980, .16, .1, 'square', .05); } else { this.tone(660, 660, .1, .15, 'triangle'); this.tone(990, 990, .22, .15, 'triangle', .1); } break;
+      case 'potion': for (let n = 0; n < 4; n++) this.tone(320 + n * 110, 500 + n * 130, .1, .16, 'sine', n * .08); break;
+      case 'chest': this.hiss(.2, 500, .24, 3, 900); this.tone(190, 110, .2, .26, 'triangle'); break; case 'door': this.hiss(.5, 260, .22, 5, 480); this.tone(85, 60, .45, .2, 'sawtooth'); break;
+      case 'unlock': this.tone(520, 520, .05, .2, 'square'); this.tone(350, 350, .08, .22, 'square', .12); this.tone(120, 60, .4, .4, 'triangle', .22); break; case 'stairs': for (let n = 0; n < 5; n++) { this.hiss(.09, 420 - n * 45, .24 - n * .03, 1.2, 0, n * .16); } break;
+      case 'upgrade': [392, 523, 659, 784].forEach((f, n) => this.tone(f, f, .4, .15, 'triangle', n * .09)); break; case 'spikes': this.tone(900, 1600, .07, .08, 'square'); this.hiss(.08, 3000, .12, 2); break; case 'rise': this.hiss(.5, 300, .22, 1, 800); break;
+      case 'dead': this.tone(220, 48, 1.5, .4, 'sawtooth'); break;
+    }
+  }
+}

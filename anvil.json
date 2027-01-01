@@ -1,0 +1,10 @@
+{
+  "pipeline": "greenfield",
+  "project": "Torchlight Depths",
+  "blueprint": "static-site",
+  "metrics": {
+    "_comment": "Optional: Configure your application metrics endpoint and provider credentials here to connect your own metrics provider",
+    "endpoint": "",
+    "provider_key": ""
+  }
+}
