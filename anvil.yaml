@@ -1,19 +1,15 @@
 {
   "version": 1,
   "efficiency": {
-    "max_packet_tokens": 12000,
-    "max_runtime_turns": 16,
+    "max_packet_tokens": 48000,
+    "max_runtime_turns": 60,
     "tool_output_tokens": 2000,
-    "max_agent_calls": 32,
-    "max_run_tokens": 250000,
+    "max_agent_calls": 60,
+    "max_run_tokens": 12000000,
     "require_usage": false
   },
   "observability": {
-    "sinks": [
-      {
-        "type": "github-issue"
-      }
-    ]
+    "sinks": []
   },
   "stations": {
     "intake": {
@@ -21,7 +17,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "default",
+      "model": "sonnet",
       "prompt": "stations/intake/PROMPT.md",
       "tools": []
     },
@@ -30,7 +26,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "reasoning-strong",
+      "model": "sonnet",
       "prompt": "stations/spec-writer/PROMPT.md",
       "tools": []
     },
@@ -39,7 +35,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "reasoning-strong",
+      "model": "sonnet",
       "prompt": "stations/test-writer/PROMPT.md",
       "tools": []
     },
@@ -48,7 +44,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "fast-builder",
+      "model": "sonnet",
       "prompt": "stations/builder/PROMPT.md",
       "tools": []
     },
@@ -57,7 +53,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-spec/PROMPT.md",
       "tools": []
     },
@@ -66,7 +62,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-security/PROMPT.md",
       "tools": []
     },
@@ -75,7 +71,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-tests/PROMPT.md",
       "tools": []
     },
@@ -84,7 +80,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-architecture/PROMPT.md",
       "tools": []
     },
@@ -93,7 +89,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-design/PROMPT.md",
       "tools": []
     },
@@ -102,7 +98,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "default",
+      "model": "sonnet",
       "prompt": "stations/approver/PROMPT.md",
       "tools": []
     },
@@ -111,7 +107,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "default",
+      "model": "sonnet",
       "prompt": "stations/triage-human/PROMPT.md",
       "tools": []
     },
@@ -120,7 +116,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/deployer/PROMPT.md",
       "tools": []
     },
@@ -129,7 +125,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/observer/PROMPT.md",
       "tools": []
     },
@@ -138,7 +134,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "fast-reader",
+      "model": "sonnet",
       "prompt": "stations/scout/PROMPT.md",
       "tools": []
     },
@@ -147,7 +143,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "reasoning-strong",
+      "model": "sonnet",
       "prompt": "stations/blueprint/PROMPT.md",
       "tools": []
     },
@@ -156,7 +152,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "reasoning-strong",
+      "model": "sonnet",
       "prompt": "stations/brief-writer/PROMPT.md",
       "tools": []
     },
@@ -165,7 +161,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "fast-reader",
+      "model": "sonnet",
       "prompt": "stations/researcher/PROMPT.md",
       "tools": []
     },
@@ -174,7 +170,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "writing-strong",
+      "model": "sonnet",
       "prompt": "stations/writer/PROMPT.md",
       "tools": []
     },
@@ -183,7 +179,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "media-gen",
+      "model": "sonnet",
       "prompt": "stations/media-producer/PROMPT.md",
       "tools": []
     },
@@ -192,7 +188,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-facts/PROMPT.md",
       "tools": []
     },
@@ -201,7 +197,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-voice/PROMPT.md",
       "tools": []
     },
@@ -210,7 +206,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-platform/PROMPT.md",
       "tools": []
     },
@@ -219,7 +215,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/reviewer-brand/PROMPT.md",
       "tools": []
     },
@@ -228,7 +224,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "review-balanced",
+      "model": "sonnet",
       "prompt": "stations/publisher/PROMPT.md",
       "tools": []
     },
@@ -237,9 +233,40 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "critical-decision",
+      "model": "sonnet",
       "prompt": "stations/supervisor/PROMPT.md",
       "tools": []
+    },
+    "reviewer-ux": {
+      "context": [
+        "brain/project.md",
+        ".openspec/specs/"
+      ],
+      "model": "sonnet",
+      "prompt": "stations/reviewer-ux/PROMPT.md",
+      "tools": []
     }
+  },
+  "approved_scope": [
+    "torchlight-depths"
+  ],
+  "runtime": {
+    "kind": "command",
+    "command": "python3 tools/anvil_station.py {packet} {output}",
+    "timeout_seconds": 7200
+  },
+  "servable": {
+    "static_root": "public",
+    "page_path": "/index.html?seed=8&qa=1",
+    "breakpoints": [
+      {
+        "width": 390,
+        "height": 844
+      },
+      {
+        "width": 1280,
+        "height": 720
+      }
+    ]
   }
 }

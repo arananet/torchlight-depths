@@ -15,7 +15,7 @@ export class Game {
   emit(type, data = {}) { this.events.push({ type, ...data }); }
   reset() {
     this.runs++; this.rand = rng(this.seed * 31 + this.runs * 977);
-    this.hero = { x: 0, z: 0, r: .31, dir: .8, hp: 5, max: 5, sword: 0, torch: 0, heart: 0, gold: 0, potions: 1, key: false, state: 'move', t: 0, combo: 0, queued: false, cool: 0, safe: 0, vx: 0, vz: 0, walk: 0, speed: 0, kx: 0, kz: 0, drink: 0, roll: [0, 1], recoil: 0 };
+    this.hero = { x: 0, z: 0, r: .31, dir: .8, hp: 5, max: 5, sword: 0, torch: 0, heart: 0, gold: 0, potions: 2, key: false, state: 'move', t: 0, combo: 0, queued: false, cool: 0, safe: 0, vx: 0, vz: 0, walk: 0, speed: 0, kx: 0, kz: 0, drink: 0, roll: [0, 1], recoil: 0 };
     this.depth = 1; this.slain = 0; this.mode = 'play'; this.card = 0; this.freeze = 0; this.enter(1);
   }
   enter(depth) {
@@ -59,14 +59,14 @@ export class Game {
     if (this.takeover()) return;
     if (name === 'attack') this.input.attack = true; if (name === 'dodge') this.input.dodge = true; if (name === 'drink') this.input.drink = true;
   }
-  takeover() { this.idle = 0; if (this.mode === 'dead' && this.card > 1) { this.reset(); return true; } if (this.control === 'player') return false; this.control = 'player'; this.input = { x: 0, z: 0 }; this.emit('control', { mode: 'player' }); return true; }
+  takeover() { this.idle = 0; let used = false; if (this.mode === 'dead' && this.card > .7) { this.reset(); used = true; } if (this.control === 'player') return used; this.control = 'player'; this.input = { x: 0, z: 0 }; this.emit('control', { mode: 'player' }); return true; }
   steer(x, z) { if (!x && !z) { if (this.control === 'player') { this.input.x = 0; this.input.z = 0; } return; } this.takeover(); this.idle = 0; this.input.x = x; this.input.z = z; }
 
   step(dt = STEP) {
     this.totals.time += dt;
     if (this.line && (this.line.t -= dt) <= 0) this.line = null;
     if (this.control === 'player' && (this.idle += dt) > 4) { this.control = 'attract'; this.pilot.goal = null; this.emit('control', { mode: 'attract' }); }
-    if (this.mode === 'dead') { this.card += dt; if (this.card > 4.5) this.reset(); return; }
+    if (this.mode === 'dead') { this.card += dt; if (this.card > 5.5) this.reset(); return; }
     if (this.mode === 'stairs') { this.fade += dt; if (this.fade > .9) { this.totals.descents++; this.mode = 'play'; this.hero.hp = Math.min(this.hero.max, this.hero.hp + 1); this.enter(this.depth + 1); } return; }
     this.arrival = Math.max(0, this.arrival - dt);
     if (this.freeze > 0) { this.freeze -= dt; return; }
@@ -142,7 +142,7 @@ export class Game {
   drop(kind, x, z, value = 1) { const a = this.rand() * TAU, s = this.rand.range(1, 2.8); this.drops.push({ id: ++this.id, kind, x, z, y: .4, vy: this.rand.range(2.5, 4), vx: Math.sin(a) * s, vz: Math.cos(a) * s, r: .12, t: 0, value }); }
   hurt(dmg, x, z, cause) {
     const h = this.hero; if (h.safe > 0 || this.mode !== 'play') return false;
-    const d = len(h.x - x, h.z - z) || 1; h.hp -= dmg; h.safe = .95; h.state = 'hurt'; h.t = 0; h.kx = (h.x - x) / d * 5; h.kz = (h.z - z) / d * 5; this.freeze = .07; this.emit('hurt', { x: h.x, z: h.z, cause });
+    const d = len(h.x - x, h.z - z) || 1; h.hp -= dmg; h.safe = this.depth === 1 ? 1.5 : .95; h.state = 'hurt'; h.t = 0; h.kx = (h.x - x) / d * 5; h.kz = (h.z - z) / d * 5; this.freeze = .07; this.emit('hurt', { x: h.x, z: h.z, cause });
     if (h.hp <= 0) { h.hp = 0; this.mode = 'dead'; this.card = 0; this.totals.deaths++; this.emit('dead', { x: h.x, z: h.z, depth: this.depth, slain: this.slain }); }
     return true;
   }
@@ -166,7 +166,7 @@ export class Game {
   stepFoes(dt) {
     const h = this.hero; this.refreshField(); const room = this.level.roomOf[this.fieldCell]; let close = 0;
     // A dungeon that hears you: when it has been quiet for a while, the nearest pack comes.
-    this.quiet += dt; if (this.quiet > .8) { this.quiet = 0; this.lull = (this.lull || 0) + 1; const next = this.foes.filter(f => !f.awake && f.type !== 'boss' && this.field[this.level.i(Math.floor(f.x), Math.floor(f.z))] < 60).sort((a, b) => this.field[this.level.i(Math.floor(a.x), Math.floor(a.z))] - this.field[this.level.i(Math.floor(b.x), Math.floor(b.z))]).slice(0, 2); for (const f of next) { f.awake = true; f.hunt = true; } if (!next.length && this.lull > 1 && this.risen < 16 && this.foes.filter(f => f.awake).length < 2) this.rise(); }
+    this.quiet += dt; if (this.quiet > .4) { this.quiet = 0; this.lull = (this.lull || 0) + 1; const next = this.foes.filter(f => !f.awake && f.type !== 'boss' && this.field[this.level.i(Math.floor(f.x), Math.floor(f.z))] < 60).sort((a, b) => this.field[this.level.i(Math.floor(a.x), Math.floor(a.z))] - this.field[this.level.i(Math.floor(b.x), Math.floor(b.z))]).slice(0, 3); for (const f of next) { f.awake = true; f.hunt = true; } if (!next.length && this.lull > 1 && (this.risen < 14 || this.lull > 14) && !this.foes.some(f => f.awake && len(f.x - this.hero.x, f.z - this.hero.z) < 10)) this.rise(); }
     for (const f of [...this.foes]) {
       if (this.mode !== 'play') return;
       f.t += dt; f.age += dt; f.cool -= dt; f.fear -= dt; f.flash = Math.max(0, f.flash - dt);
@@ -177,7 +177,7 @@ export class Game {
       if (!f.awake) this.wander(f, dt); else if (f.type === 'rat') this.rat(f, dt, d); else if (f.type === 'skeleton') this.skeleton(f, dt, d); else if (f.type === 'boss') this.warden(f, dt, d); else this.slime(f, dt, d);
       if (f.kx || f.kz) { this.move(f, f.kx * dt, f.kz * dt); f.kx *= .87; f.kz *= .87; if (len(f.kx, f.kz) < .08) f.kx = f.kz = 0; }
       if (f.hunt) for (const door of this.level.doors) if (!door.locked && len(door.x - f.x, door.z - f.z) < 1.5) door.wanted = true;
-      if (f.hunt && d > 6 && f.type !== 'rat') { const [a, b] = this.toward(f); if (f.type === 'skeleton') this.move(f, a * 2.2 * dt, b * 2.2 * dt); }
+      if (f.hunt && d > 6 && f.type !== 'rat') { const [a, b] = this.toward(f); if (f.type === 'skeleton') this.move(f, a * 3.4 * dt, b * 3.4 * dt); }
       f.speed = len(f.x - ox, f.z - oz) / dt; f.walk += f.speed * dt * (f.type === 'rat' ? 5 : 3.4);
     }
     // Bodies keep apart. The hero is heavy but is never walked through.

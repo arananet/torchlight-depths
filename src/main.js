@@ -11,8 +11,8 @@ const held = new Set(), MOVES = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], 
 function steer() { let x = 0, y = 0; for (const k of held) { x += MOVES[k][0]; y += MOVES[k][1]; } const l = Math.hypot(x, y) || 1; x /= l; y /= l; game.steer((x - y) * .70711, (-x - y) * .70711); }
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Tab') return; if (MOVES[e.code] || ACTIONS[e.code]) e.preventDefault(); if (e.repeat) return;
-  // Checks only, with ?qa in the address: a fatal wound and the stairs, through the normal rules.
-  if (query.has('qa') && e.code === 'KeyK') { game.hero.safe = 0; game.hurt(99, game.hero.x + 1, game.hero.z, 'check'); return; } if (query.has('qa') && e.code === 'KeyN') { if (game.mode === 'play') { game.mode = 'stairs'; game.fade = 0; } return; }
+  // Checks only, with ?qa in the address: a fatal wound through the normal rule.
+  if (e.code === 'KeyK' && query.has('qa')) { if (game.mode === 'play') { game.hero.safe = 0; game.hurt(99, game.hero.x + 1, game.hero.z, 'check'); } return; }
   if (MOVES[e.code]) { held.add(e.code); steer(); } else if (ACTIONS[e.code]) game.press(ACTIONS[e.code]); else game.takeover();
 });
 addEventListener('keyup', e => { if (held.delete(e.code)) steer(); }); addEventListener('blur', () => { held.clear(); game.steer(0, 0); });
@@ -26,7 +26,7 @@ $('sound').onclick = () => { sound.start(); $('sound').hidden = true; };
 const put = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; }; let drawn = '';
 function hud() {
   const h = game.hero, k = h.hp + '/' + h.max; if (k !== drawn) { drawn = k; $('hearts').innerHTML = Array.from({ length: h.max }, (_, i) => `<svg viewBox="0 0 9 8" class="${i < h.hp ? 'full' : 'lost'}"><path d="M1 1h3v1h1V1h3v1h1v3H8v1H7v1H6v1H3V7H2V6H1V5H0V2h1z"/><path class="shine" d="M2 2h1v1H2z"/></svg>`).join(''); $('hearts').setAttribute('aria-label', `Health ${h.hp} of ${h.max}`); }
-  put('gold', h.gold + ''); put('depth', 'DEPTH ' + game.depth); $('depth').hidden = game.mode === 'dead'; $('you').hidden = game.control !== 'player'; $('arrive').hidden = !(game.arrival > 0 && game.mode === 'play'); put('arrive', `DEPTH ${game.depth}: ${THEMES[game.level.theme]}`); put('slain', game.slain + ''); put('potions', h.potions + ''); $('key').hidden = !h.key; const l = game.line; $('line').hidden = !l || game.mode !== 'play'; if (l) put('line', l.text);
+  put('gold', h.gold + ''); put('depth', 'DEPTH ' + game.depth); $('depth').hidden = game.mode === 'dead'; $('depth').dataset.depth = game.depth; $('you').hidden = game.control !== 'player' || game.mode === 'dead'; $('arrive').hidden = !(game.arrival > 0 && game.mode === 'play'); put('arrive', `DEPTH ${game.depth}: ${THEMES[game.level.theme]}`); put('slain', game.slain + ''); put('potions', h.potions + ''); $('key').hidden = !h.key; const l = game.line; $('line').hidden = !l || game.mode !== 'play'; if (l) put('line', l.text);
   const b = game.boss; $('boss').hidden = !(b && b.awake && game.mode === 'play'); if (b) $('bossbar').style.width = Math.max(0, b.hp / b.max * 100) + '%'; $('card').hidden = game.mode !== 'dead' || game.card < .7; if (game.mode === 'dead') { put('carddepth', 'DEPTH REACHED ' + game.depth); put('cardslain', 'MONSTERS SLAIN ' + game.slain); } document.body.dataset.mode = game.control;
 }
 
