@@ -271,4 +271,18 @@ for (const share of [1, 0.3]) {
   g.step();
   assert.equal(g.line.text, 'NO POTIONS LEFT');
 }
+// Someone still striking when the hero falls keeps the death card. A press after a short rest starts again.
+{
+  const g = arena();
+  g.press('attack');
+  g.hurt(99, g.hero.x + 1, g.hero.z, 'test');
+  for (let k = 0; k < 180; k++) {
+    if (k % 12 === 0) g.press('attack');
+    g.step();
+  }
+  assert.equal(g.mode, 'dead', 'hammering keeps the card');
+  run(g, 45);
+  g.press('attack');
+  assert.equal(g.runs, 2, 'a fresh press starts a new run');
+}
 console.log('rules pass');

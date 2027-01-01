@@ -2,7 +2,9 @@
 
 A dark isometric dungeon that plays itself, in one HTML file. Press any key or touch the screen to take over; stop for four seconds and it plays on.
 
-**Based on the prompt shared by [@loktar00 on X](https://x.com/loktar00).** Built with the ANVIL workflow.
+**Based on the prompt shared by [@loktar00 on X](https://x.com/loktar00).** Built with the [ANVIL](https://github.com/arananet/anvil-factory) workflow.
+
+![The Bone Warden in its crypt](screenshots/warden.webp)
 
 ## Play
 Open `public/index.html`. Nothing to install, nothing is downloaded.
@@ -27,6 +29,10 @@ npm test        # rules without a screen, then the page in Chromium (needs Playw
 - `src/art.js` models, `src/view.js` draws, `src/sound.js` synthesises, `src/main.js` joins them.
 - `window.__game.state()` and `window.__game.act(name, args)` drive it from a script.
 
-The spec is in `.openspec/specs/torchlight-depths/spec.md`. Station reviews are in `reviews/`.
+The spec is in `.openspec/specs/torchlight-depths/spec.md`. The four review panels are in `reviews/`; all six reviewers approved the last one. The tests gained three checks after that, the game did not change.
+
+Not verified: nobody has judged the sound, and the frame rate was only seen on a software renderer.
+
+Known and left: with many hearts on a small phone the sound button can touch the death card, and on a phone held sideways a notice can cover the invitation to play.
 
 Libraries: [three.js](https://threejs.org) (MIT), [Silkscreen](https://fonts.google.com/specimen/Silkscreen) (OFL).

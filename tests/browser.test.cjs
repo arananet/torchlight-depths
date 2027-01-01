@@ -5,6 +5,8 @@ const { chromium } = require('playwright'),
   path = require('node:path'),
   assert = require('node:assert/strict');
 const page = fs.readFileSync(path.join(__dirname, '../public/index.html'));
+assert(page.includes('Permission is hereby granted, free of charge') && page.includes('SIL OPEN FONT LICENSE'), 'both licences travel in the page');
+
 const server = http
   .createServer((q, r) => {
     r.writeHead(200, { 'content-type': 'text/html' });
@@ -89,11 +91,13 @@ const server = http
       assert(light.mean > 40 && light.mean < 150);
       assert(light.p95 - light.p5 > 60, 'contrast where the action is');
       assert(light.warm > 1.15, 'firelight is warm');
-      await p.evaluate(() => {
+      // Seed, key and answer in one go, so the demo cannot swing in between.
+      const first = await p.evaluate(() => {
         __game.act('seed', { seed: 3 });
+        dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }));
+        return __game.act('step', { frames: 2 }).hero.action;
       });
-      await p.keyboard.press('Space');
-      assert.notEqual((await state(p)).hero.action, 'attack', 'the first key causes no blow');
+      assert.notEqual(first, 'attack', 'the first key causes no blow');
       const c = await state(p);
       assert.equal(c.mode, 'player');
       assert(await p.locator('#you').isVisible());
@@ -177,6 +181,17 @@ const server = http
         't-dodge',
         't-drink',
       ]);
+      // Many hearts push the second row down instead of running into it.
+      await p.evaluate(() => {
+        for (let n = 0; n < 8; n++) {
+          __game.act('gold', { amount: 900 });
+          __game.act('buy', { kind: 'heart' });
+        }
+      });
+      await p.waitForFunction(() => document.querySelectorAll('#hearts svg').length > 12);
+      await p.waitForTimeout(200);
+      const [left, right] = [await p.locator('#left').boundingBox(), await p.locator('#right').boundingBox()];
+      assert(right.y >= left.y + left.height, 'the HUD rows do not overlap');
       // Every notice stays inside the window, the longest ones included.
       for (const t of ['STRIKE FOR BRIGHTER TORCH: 100 GOLD', 'DEPTH 10: FLOODED CELLS'])
         for (const id of ['line', 'arrive'])
