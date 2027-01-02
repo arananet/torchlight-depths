@@ -1,38 +1,64 @@
 # Torchlight Depths
 
-A dark isometric dungeon that plays itself, in one HTML file. Press any key or touch the screen to take over; stop for four seconds and it plays on.
+A self-playing isometric dungeon game to watch. A lone adventurer with a torch in one hand and a sword in the other fights down through a stone dungeon, room by room, by firelight: old halls, flooded cells, a bone crypt, an ember forge, and then deeper.
 
-**Based on the prompt shared by [@loktar00 on X](https://x.com/loktar00).** Built with the [ANVIL](https://github.com/arananet/anvil-factory) workflow.
+**Based on the prompt shared by [@loktar00 on X](https://x.com/loktar00).** The game was made by the [ANVIL](https://github.com/arananet/anvil-factory) factory from that prompt alone, with no reference images.
 
-![The Bone Warden in its crypt](screenshots/warden.webp)
+| Old halls | Flooded cells |
+|---|---|
+| ![A fight in the old halls](screenshots/halls.webp) | ![A fight in the flooded cells](screenshots/cells.webp) |
+| **Bone crypt** | **Ember forge** |
+| ![A fight in the bone crypt](screenshots/crypt.webp) | ![A fight in the ember forge](screenshots/forge.webp) |
 
-## Play
-Open `public/index.html`. Nothing to install, nothing is downloaded.
+## Open it
 
-| | Keys | Gamepad |
+Open `public/index.html` in a browser. It is one file with everything inside and needs no server and no network. The game starts by itself.
+
+- `public/index.html?seed=7` always plays the same first run.
+- "click for sound" in the corner turns the sound on. The game never waits for it.
+
+## Play it
+
+Any key, click, touch or gamepad button hands you the hero where he stands. That first press does nothing else. Five seconds after you let go, he plays on by himself.
+
+| | keyboard | gamepad |
 |---|---|---|
-| Move | WASD or arrows | left stick |
-| Attack | Space | A or X |
-| Dodge | Shift | B |
-| Potion | Q | Y |
+| move | WASD or arrow keys | left stick |
+| attack; press again for a three-stroke combo | Space | button 0 |
+| dodge roll | Shift | button 1 |
 
-On phones the controls are on screen. `?seed=7` repeats a dungeon. `?low` draws fewer, larger pixels.
+On a phone the game plays itself. Touch has no control to move the hero.
 
-## Work on it
+Everything else happens by walking up to it: chests, doors, the key, the three pedestals of the shrine, the stairs. A potion is drunk when he is badly hurt. The second stroke swings the torch, and rats and slimes shrink from it. Spikes and blades hurt monsters too.
+
+## Change it
+
 ```
-npm ci
-npm run build   # src/ into public/index.html
-npm test        # rules without a screen, then the page in Chromium (needs Playwright)
+npm install
+npm run build     # src/ -> public/index.html
+npm test          # needs playwright with Chromium on the machine
+TORCHLIGHT_FULL=1 npm test    # the long soak runs, a good while
+node scripts/soak.mjs 5 10    # 5 seeds, 10 minutes each, without a browser
 ```
 
-- `src/level.js` makes floors, `src/sim.js` holds every rule, `src/pilot.js` plays by pressing the same inputs as a person.
-- `src/art.js` models, `src/view.js` draws, `src/sound.js` synthesises, `src/main.js` joins them.
-- `window.__game.state()` and `window.__game.act(name, args)` drive it from a script.
+`src/core` holds the rules and knows nothing of drawing, `src/view` draws them with three.js, `src/ui` has the HUD, sound and devices, and `src/main.js` joins them and offers `window.__game` for tests. The reasons are in `brain/decisions/`. Commit `public/index.html` together with the source: a test compares it with a fresh build.
 
-The spec is in `.openspec/specs/torchlight-depths/spec.md`. The four review panels are in `reviews/`; all six reviewers approved the last one. The tests gained three checks after that, the game did not change.
+## How it was made
 
-Not verified: nobody has judged the sound, and the frame rate was only seen on a software renderer.
+The factory's stations wrote the specification, the tests, the game and its decision records. The builder came back to its own game several times, looked at it and improved it. Six reviewers then read the result and all six passed it: their reports are in `reviews/`, next to the builder's own.
 
-Known and left: with many hearts on a small phone the sound button can touch the death card, and on a phone held sideways a notice can cover the invitation to play.
+The line stopped along the way because of faults in the factory. Those were fixed in the factory and the line went on. Nobody edited the game by hand. The screenshots, the licence file and parts of this page were added when it was published.
 
-Libraries: [three.js](https://threejs.org) (MIT), [Silkscreen](https://fonts.google.com/specimen/Silkscreen) (OFL).
+An earlier game with the same name, written by an AI assistant with the same workflow, is in this repository's history up to `426374d`.
+
+## Not verified, and known limits
+
+- 60 frames per second has not been measured on a real graphics card.
+- Nobody has listened to the sound. Once on, it cannot be turned off from the page.
+- A cut wall sometimes drops and rises again within seconds.
+- The hero is half transparent while a boss stands in front of him.
+- Screen shake ignores the reduced motion setting.
+
+## Licences
+
+three.js is under the MIT licence. The fonts Silkscreen and Jacquard 24 are under the SIL Open Font License 1.1. The full texts are in [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md).

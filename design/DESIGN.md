@@ -1,11 +1,82 @@
-# Design
+# Design System
 
-Tokens: `design/tokens.json`. Anchor: the spec, based on the prompt shared by https://x.com/loktar00. There are no reference images.
+## Brand Identity
 
-- **Look**: a dark miniature lit by fire. Warm where something happens, blue-grey everywhere else, always readable.
-- **Colour**: dull stone, old wood, bone. The only strong colours are fire, the hero's red cloak, slime green and blue runes.
-- **Type**: Silkscreen, cream on dark with a hard shadow. Short words in capitals.
-- **Layout**: health left, loot and depth right, notices low centre, boss bar at the bottom. Nothing over the fight.
-- **Touch**: controls of 54 px or more, only on coarse pointers or up to 600 px wide.
-- **Motion**: every blow is announced before and answered after. The cloak is a cloth chain. Nothing blinks without meaning.
-- **Never**: fog, smearing bloom, heavy dither, plastic shine, blur on the play area.
+### Palette
+TODO: Define your color palette. What are your primary, secondary, accent colors?
+Consider accessibility (minimum 4.5:1 contrast ratio for text).
+
+### Typography
+TODO: What typefaces express your brand?
+- Headings:
+- Body text:
+- Monospace (if applicable):
+
+What is your type scale? (e.g., base size, scale ratio)
+
+### Voice
+TODO: How does your brand speak?
+- Tone:
+- Formality level:
+- Key characteristics:
+
+## Art Direction
+
+TODO: Name the reference class for this project. What product pages, applications,
+or experiences does this aspire to sit next to? What is the visual quality bar
+you are aiming for?
+
+## Tokens
+
+Machine-readable design tokens live in `design/tokens.json`. That file is the
+single source of truth for token values. Web projects can generate CSS variables
+from it; native projects can generate platform-specific formats.
+
+## Component and Layout Rules
+
+TODO: Document component patterns and layout principles.
+
+### Component Guidelines
+- Buttons:
+- Forms:
+- Cards:
+- Navigation:
+
+### Layout Principles
+- Spacing system:
+- Grid/column structure:
+- Breakpoints:
+
+## Motion Rules
+
+TODO: How does motion work in this project?
+
+- Duration range:
+- Easing preferences:
+- What moves, what doesn't:
+- Reduced motion considerations:
+
+## Quality Bars for Product Pages
+
+These bars apply to every product page or interface this project ships.
+
+### Visual Hierarchy
+- [ ] Clear content hierarchy with size, weight, and spacing
+- [ ] Important actions are visually prominent
+- [ ] Related elements are grouped
+
+### Scale Contrast
+- [ ] Minimum 4.5:1 contrast ratio for normal text
+- [ ] Minimum 3:1 contrast ratio for large text (18pt+)
+- [ ] Interactive elements have sufficient contrast
+
+### Spacing Rhythm
+- [ ] Consistent spacing scale used throughout
+- [ ] Whitespace creates clear content boundaries
+- [ ] Spacing adapts appropriately to different screen sizes
+
+### Responsive Behavior
+- [ ] Layout works on mobile, tablet, and desktop
+- [ ] Touch targets are at least 44x44px on mobile
+- [ ] Text is readable without zooming on any device
+- [ ] No horizontal scrolling on standard viewports

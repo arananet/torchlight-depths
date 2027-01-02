@@ -2,10 +2,11 @@
   "version": 1,
   "efficiency": {
     "max_packet_tokens": 48000,
-    "max_runtime_turns": 60,
     "tool_output_tokens": 2000,
-    "max_agent_calls": 60,
-    "max_run_tokens": 12000000,
+    "max_agent_calls": 120,
+    "max_run_tokens": 60000000,
+    "cache_read_weight": 0.1,
+    "builder_passes": 6,
     "require_usage": false
   },
   "observability": {
@@ -26,7 +27,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "sonnet",
+      "model": "opus",
       "prompt": "stations/spec-writer/PROMPT.md",
       "tools": []
     },
@@ -35,7 +36,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "sonnet",
+      "model": "opus",
       "prompt": "stations/test-writer/PROMPT.md",
       "tools": []
     },
@@ -44,7 +45,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "sonnet",
+      "model": "opus",
       "prompt": "stations/builder/PROMPT.md",
       "tools": []
     },
@@ -89,7 +90,7 @@
         "brain/project.md",
         ".openspec/specs/"
       ],
-      "model": "sonnet",
+      "model": "opus",
       "prompt": "stations/reviewer-design/PROMPT.md",
       "tools": []
     },
@@ -250,14 +251,18 @@
   "approved_scope": [
     "torchlight-depths"
   ],
+  "builder_attempts": {
+    "torchlight-depths": 8
+  },
   "runtime": {
     "kind": "command",
-    "command": "python3 tools/anvil_station.py {packet} {output}",
-    "timeout_seconds": 7200
+    "command": "python3 ../anvil-factory/tools/claude_station.py {packet} {output}",
+    "timeout_seconds": 7200,
+    "station_timeout_seconds": 7200
   },
   "servable": {
     "static_root": "public",
-    "page_path": "/index.html?seed=30&qa=1",
+    "page_path": "/index.html",
     "breakpoints": [
       {
         "width": 390,
